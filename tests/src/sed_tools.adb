@@ -865,6 +865,16 @@ procedure Sed_Tools is
       --  contracts at all; what matters here is that nothing in the declared
       --  scope is left unproved. With --report=fail a clean scope reports
       --  nothing.
+      --
+      --  GNATprove speed. -j0 uses every core (gnatprove defaults to one).
+      --  Z3 goes first: it settles the nonlinear-arithmetic checks CVC5 can
+      --  spend thousands of steps on, and CVC5 still follows for the rest;
+      --  Alt-Ergo stays last, where its fast failures cost nothing.
+      --  --memcached-server=file:<dir> (no server involved) keeps every proved
+      --  result in obj/gnatprove-cache and reuses it on later runs, so after an
+      --  edit only the touched checks are proved again. The path must be
+      --  absolute and the folder must exist, so it is created first.
+      Ada.Directories.Create_Path (Files.Join (Root, "obj/gnatprove-cache"));
       declare
          Report : constant String := Files.Join (Root, "proof-report.txt");
          Ran : constant Integer :=
@@ -874,6 +884,11 @@ procedure Sed_Tools is
               & " -P sed.gpr --level=1"
               & " --mode=all -u sed-status.adb -u sed-scripts-layout.adb"
               & " -u sed-input-delivery.adb -u sed-input-cursor.adb"
+              & " -j0 --prover=z3,cvc5,altergo"
+              & " "
+              & Processes.Shell_Quote
+                  ("--memcached-server=file:"
+                   & Files.Join (Root, "obj/gnatprove-cache"))
               & " --report=fail > "
               & Processes.Shell_Quote (Report) & " 2>&1");
          pragma Unreferenced (Ran);
